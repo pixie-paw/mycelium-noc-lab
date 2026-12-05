@@ -10,7 +10,10 @@
 // A slow Perlin noise flow field (chapter 5, "Flow Fields") makes the cords sweep.
 // The keystones pull the flock a little, so cords tend to wrap around them, and every
 // footstep scares the tips away like a fish school. Hold the mouse down to pull the flock toward you.
+// A line shape (lines.js) can also turn every tip a bit each frame, and the line drawing
+// decides how the trails look. By default there's no extra shape: the flock itself is the shape.
 import { LAB, Vec, noise, rand } from "./core.js";
+import { shaper, pen, lineParams } from "./lines.js";
 
 class Boid {
   constructor(x, y, a) {
@@ -47,6 +50,7 @@ LAB.add({
     { id: "scareReach", label: "Scare reach", min: 0.1, max: 2, step: 0.05, value: 0.6, group: "Footsteps", hint: "How far (in metres) a footstep is felt." },
     { id: "maxSpeed", label: "Max speed", min: 0.5, max: 5, step: 0.1, value: 1.6, group: "Motion", hint: "Pixels per frame." },
     { id: "maxForce", label: "Max steering force", min: 0.005, max: 0.2, step: 0.005, value: 0.035, group: "Motion", hint: "Low = wide lazy turns, high = sharp turns." },
+    ...lineParams({ shape: "none", amt: 0.6, scale: 0.006, draw: "hairline", gap: 10 }),
     { id: "fade", label: "Trail fade", min: 0, max: 0.06, step: 0.001, value: 0.005, group: "Trails", hint: "0 keeps every trail, higher wipes old cords faster." }
   ],
 
@@ -118,20 +122,25 @@ LAB.add({
       if (L.mouse.down && !L.editLayout) b.acc.add(b.steer(new Vec(L.mouse.x - b.pos.x, L.mouse.y - b.pos.y), P).mult(1.5));
     }
 
-    ctx.strokeStyle = L.white(0.55);
-    ctx.lineWidth = 0.8 * L.look.weight;
-    ctx.beginPath();
+    const p = pen(ctx, L, P.draw, P.drawGap), w = 0.8 * L.look.weight;
     for (const b of B) {
       b.prev.set(b.pos.x, b.pos.y);
       b.vel.add(b.acc).limit(Math.max(P.maxSpeed, b.vel.mag() * 0.95));   // a scare can go faster, then slows down
       b.pos.add(b.vel);
       b.acc.set(0, 0);
+      if (P.shape !== "none") {
+        const key = P.shape + P.shapeAmt + "/" + P.shapeScale;     // a new shaper when a shape setting changes
+        if (b.shapeKey !== key) { b.shape = shaper(P.shape, { h: b.vel.heading(), amt: P.shapeAmt, scale: P.shapeScale, z: 5.1, stones }); b.shapeKey = key; }
+        b.vel.rotate(b.shape.turn(b.pos, b.vel.heading(), b.vel.mag()));
+      }
       // wrap around the edges; don't draw the jump across the floor
       let wrapped = false;
       if (b.pos.x < 0) { b.pos.x += L.W; wrapped = true; } else if (b.pos.x > L.W) { b.pos.x -= L.W; wrapped = true; }
       if (b.pos.y < 0) { b.pos.y += L.H; wrapped = true; } else if (b.pos.y > L.H) { b.pos.y -= L.H; wrapped = true; }
-      if (!wrapped) { ctx.moveTo(b.prev.x, b.prev.y); ctx.lineTo(b.pos.x, b.pos.y); }
+      const step = Math.hypot(b.pos.x - b.prev.x, b.pos.y - b.prev.y), d = b.dist || 0;
+      if (!wrapped) p.seg(b.prev.x, b.prev.y, b.pos.x, b.pos.y, { w, a: 0.55, d0: d, d1: d + step, f: 1 });
+      b.dist = d + step;
     }
-    ctx.stroke();       // one stroke for all boids is much faster than one per boid
+    p.done();           // the pen batches all boids into one stroke, much faster than one per boid
   }
 });

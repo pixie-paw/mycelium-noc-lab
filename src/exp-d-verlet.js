@@ -10,7 +10,8 @@
 //   - every point is also pulled softly back to where it grew (its "home").
 // The roots are pinned (most of them to a keystone). Noise wind sways everything,
 // and footsteps and the mouse push it away, so the branches bend around the visitors.
-import { LAB, buildTree, noise } from "./core.js";
+import { LAB, buildTree, noise, rand } from "./core.js";
+import { shaper, pen, lineParams } from "./lines.js";
 
 class Pt {
   constructor(v, pinned) {
@@ -32,7 +33,8 @@ LAB.add({
     { id: "roots", label: "Extra plants", min: 0, max: 16, step: 1, value: 2, group: "Structure", kind: "rebuild", hint: "Plants at random spots inside the zones, on top of the keystone ones." },
     { id: "length", label: "Trunk length", min: 60, max: 500, step: 5, value: 240, group: "Structure", kind: "rebuild", hint: "Length of the first branch, in pixels (200 px = 1 m)." },
     { id: "depth", label: "Max splits", min: 1, max: 6, step: 1, value: 4, group: "Structure", kind: "rebuild", hint: "How many times a branch splits. Every extra split doubles the number of points." },
-    { id: "bend", label: "Noise bend while growing", min: 0, max: 1.5, step: 0.05, value: 0.5, group: "Structure", kind: "rebuild", hint: "How curvy the branches are before the physics starts." },
+    // the id bend is kept from before, so old saved settings still load
+    ...lineParams({ shape: "drift", amt: 1, scale: 0.004, draw: "double", kind: "rebuild", ids: { amt: "bend" } }),
     { id: "stiff", label: "Stiffness (passes per frame)", min: 1, max: 12, step: 1, value: 4, group: "Springs", hint: "How many times per frame the springs get solved. More passes = stiffer branches." },
     { id: "home", label: "Pull back home", min: 0, max: 0.05, step: 0.001, value: 0.008, group: "Springs", hint: "0 = branches can drift freely, higher = they spring back to their shape fast." },
     { id: "damp", label: "Damping", min: 0.85, max: 1, step: 0.005, value: 0.96, group: "Springs", hint: "Lower = they settle fast, 1 = they keep swinging." },
@@ -49,7 +51,9 @@ LAB.add({
   setup(L) {
     const P = this.P;
     const starts = L.treeStarts(P.fromStones, P.perStone, P.roots);
-    const tree = starts.length ? buildTree({ starts, depth: P.depth, length: P.length, bend: P.bend, step: 10, W: L.W, H: L.H }) : [];
+    const z = rand(1000), stones = L.stonesPx();
+    const shape = h => shaper(P.shape, { amt: P.bend, scale: P.shapeScale, z, stones });
+    const tree = starts.length ? buildTree({ starts, depth: P.depth, length: P.length, shape, step: 10, W: L.W, H: L.H }) : [];
     this.pts = []; this.sticks = []; this.lines = [];
     // turn every branch into a chain of points. A child's first point is its parent's last point.
     const lastPt = new Map();
@@ -65,7 +69,7 @@ LAB.add({
       lastPt.set(b, chain[chain.length - 1]);
       for (let i = 1; i < chain.length; i++) this.addStick(chain[i - 1], chain[i]);
       for (let i = 2; i < chain.length; i++) this.addStick(chain[i - 2], chain[i]);   // bend resistance
-      this.lines.push({ chain, width: b.width });
+      this.lines.push({ chain, width: b.width, depth: b.depth });
     }
     this.grown = 0;
   },
@@ -122,19 +126,18 @@ LAB.add({
         if (!b.pinned) { b.x -= ox; b.y -= oy; }
       }
     }
-    // 3. draw each chain up to how far it has grown
+    // 3. draw each chain up to how far it has grown, in the chosen line drawing
+    const p = pen(ctx, L, P.draw, P.drawGap), D = P.depth + 1;
     for (const ln of this.lines) {
-      const c = ln.chain;
-      ctx.strokeStyle = L.white(0.9);
-      ctx.lineWidth = ln.width * L.look.weight;
-      ctx.beginPath(); ctx.moveTo(c[0].x, c[0].y);
+      const c = ln.chain, vis = [c[0]];
       let i = 1;
-      for (; i < c.length && c[i].order <= this.grown; i++) ctx.lineTo(c[i].x, c[i].y);
-      if (i < c.length && i > 0) {          // the growing tip: draw part of the next segment
+      for (; i < c.length && c[i].order <= this.grown; i++) vis.push(c[i]);
+      if (i < c.length && i > 0) {          // the growing tip: part of the next segment
         const f = Math.max(0, Math.min(1, this.grown - c[i - 1].order));
-        ctx.lineTo(c[i - 1].x + (c[i].x - c[i - 1].x) * f, c[i - 1].y + (c[i].y - c[i - 1].y) * f);
+        vis.push({ x: c[i - 1].x + (c[i].x - c[i - 1].x) * f, y: c[i - 1].y + (c[i].y - c[i - 1].y) * f });
       }
-      ctx.stroke();
+      if (vis.length > 1) p.poly(vis, { w: ln.width * L.look.weight, a: 0.9, f0: 1 - ln.depth / D, f1: 1 - (ln.depth + 1) / D });
     }
+    p.done();
   }
 });

@@ -8,6 +8,7 @@
 // The roots sit on the keystones, so the stones feed the network. A footstep sends a burst
 // of particles from the branch closest to the foot. Click near a branch to do the same.
 import { LAB, Vec, buildTree, rand } from "./core.js";
+import { shaper, pen, lineParams } from "./lines.js";
 
 class Spark {
   constructor(branch, i, speed) {
@@ -48,7 +49,8 @@ LAB.add({
     { id: "roots", label: "Extra roots", min: 0, max: 16, step: 1, value: 3, group: "Structure", kind: "rebuild", hint: "Roots at random spots inside the zones, on top of the keystone ones." },
     { id: "length", label: "Trunk length", min: 60, max: 600, step: 5, value: 280, group: "Structure", kind: "rebuild", hint: "Length of the first branch, in pixels (200 px = 1 m)." },
     { id: "depth", label: "Max splits", min: 1, max: 7, step: 1, value: 5, group: "Structure", kind: "rebuild", hint: "How many times a branch splits." },
-    { id: "bend", label: "Noise bend", min: 0, max: 1.5, step: 0.05, value: 0.35, group: "Structure", kind: "rebuild", hint: "How curvy the branches are." },
+    // the id bend is kept from before, so old saved settings still load
+    ...lineParams({ shape: "curl", amt: 1.4, scale: 0.003, draw: "beads", gap: 9, kind: "rebuild", ids: { amt: "bend" } }),
     { id: "rate", label: "Particles per second", min: 0, max: 200, step: 1, value: 40, group: "Emitter", hint: "New particles born at the roots every second." },
     { id: "burst", label: "Burst per footstep", min: 0, max: 80, step: 1, value: 25, group: "Footsteps", hint: "How many particles a footstep (or a click) sends out." },
     { id: "speed", label: "Speed", min: 0.05, max: 2, step: 0.05, value: 0.35, group: "Particles", hint: "How fast particles travel along the branches." },
@@ -61,7 +63,9 @@ LAB.add({
   setup(L) {
     const P = this.P;
     const starts = L.treeStarts(P.fromStones, P.perStone, P.roots);
-    this.tree = starts.length ? buildTree({ starts, depth: P.depth, bend: P.bend, length: P.length, step: 6, W: L.W, H: L.H }) : [];
+    const z = rand(1000), stones = L.stonesPx();
+    const shape = h => shaper(P.shape, { amt: P.bend, scale: P.shapeScale, z, stones });
+    this.tree = starts.length ? buildTree({ starts, depth: P.depth, shape, length: P.length, step: 6, W: L.W, H: L.H }) : [];
     this.trunks = this.tree.filter(b => !b.parent);
     this.sparks = [];
     this.acc = 0;
@@ -82,13 +86,9 @@ LAB.add({
   frame(ctx, L) {
     const P = this.P;
     // the branches themselves, dim, redrawn every frame so the brightness slider is live
-    ctx.strokeStyle = L.white(P.base);
-    for (const b of this.tree) {
-      ctx.lineWidth = b.width * 0.7 * L.look.weight;
-      ctx.beginPath(); ctx.moveTo(b.pts[0].x, b.pts[0].y);
-      for (const p of b.pts) ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    }
+    const pn = pen(ctx, L, P.draw, P.drawGap), D = P.depth + 1;
+    if (P.base > 0) for (const b of this.tree) pn.poly(b.pts, { w: b.width * 0.7 * L.look.weight, a: P.base, f0: 1 - b.depth / D, f1: 1 - (b.depth + 1) / D });
+    pn.done();
 
     // the emitter: new particles at random roots
     this.acc += P.rate / 60;

@@ -3,9 +3,11 @@
 // Book: chapter 8 (Fractals), exercise 8.8. The recursive tree in the book is drawn
 // all at once. The exercise asks you to turn it into objects that grow over time:
 // each Branch grows a little every frame, and when it is fully grown it makes its
-// children. We add one thing: Perlin noise bends every branch while it grows,
-// so instead of straight sticks you get the soft curves of our whiplash threads.
-import { LAB, Vec, noise, rand } from "./core.js";
+// children. We add one thing: a line shape bends every branch while it grows, so instead
+// of straight sticks you get curves, kinks, waves or spirals (see lines.js). The old
+// whiplash look (Perlin noise) is one of the shapes.
+import { LAB, Vec, rand } from "./core.js";
+import { shaper, pen, lineParams } from "./lines.js";
 
 class Branch {
   constructor(pos, heading, length, width, depth) {
@@ -18,16 +20,16 @@ class Branch {
     this.done = false;
   }
 
-  // one frame of growth: take a small step, bent by noise, and draw just that step
-  grow(ctx, L, P) {
+  // one frame of growth: take a small step, turned by the line shape, and draw just that step
+  grow(pen, L, P) {
+    // every branch gets its own shaper, made the first time it grows (so "next growth" settings apply)
+    if (!this.shape) this.shape = shaper(P.shape, { h: this.heading, amt: P.bend, scale: P.noiseScale, z: L.time * 0.05, stones: L.stonesPx() });
     const step = Math.min(P.speed, this.length - this.grown);
-    // noise() gives 0..1, so minus 0.5 turns it into a left or right nudge
-    const n = noise(this.pos.x * P.noiseScale, this.pos.y * P.noiseScale, L.time * 0.05);
-    this.heading += (n - 0.5) * P.bend * 0.25;
+    this.heading += this.shape.turn(this.pos, this.heading, step);
     const next = this.pos.copy().add(Vec.fromAngle(this.heading, step));
-    ctx.strokeStyle = L.white(0.9 - this.depth * 0.05);
-    ctx.lineWidth = this.width * L.look.weight;
-    ctx.beginPath(); ctx.moveTo(this.pos.x, this.pos.y); ctx.lineTo(next.x, next.y); ctx.stroke();
+    // f goes from 1 at the trunk to 0 at the last tips, for the taper drawing
+    const f = 1 - (this.depth + this.grown / this.length) / (P.depth + 1);
+    pen.seg(this.pos.x, this.pos.y, next.x, next.y, { w: this.width * L.look.weight, a: 0.9 - this.depth * 0.05, d0: this.grown, d1: this.grown + step, f });
     this.pos = next;
     this.grown += step;
     if (this.grown >= this.length) this.done = true;
@@ -50,7 +52,7 @@ LAB.add({
   id: "tree",
   name: "Growing tree",
   chapter: "Ch 8 · Fractals",
-  about: "Branch objects grow a little every frame and split when they are done, like exercise 8.8. Perlin noise bends them as they grow. Trees start at the keystones, and every footstep in the interaction zone plants a small new one. Click to plant one yourself.",
+  about: "Branch objects grow a little every frame and split when they are done, like exercise 8.8. A line shape bends them as they grow. Trees start at the keystones, and every footstep in the interaction zone plants a small new one. Click to plant one yourself.",
   persist: true,              // keep what was drawn, we only add the newest step each frame
   params: [
     { id: "fromStones", label: "Grow from keystones", type: "toggle", value: true, group: "Structure", kind: "rebuild", hint: "Start trunks at the rim of every keystone, growing outward." },
@@ -62,8 +64,8 @@ LAB.add({
     { id: "triple", label: "Chance of 3 instead of 2", min: 0, max: 1, step: 0.05, value: 0.2, group: "Growth", kind: "grow", hint: "0 means every split makes 2 branches, 1 means always 3." },
     { id: "depth", label: "Max splits", min: 1, max: 9, step: 1, value: 6, group: "Growth", kind: "grow", hint: "How many times a branch can split before it stops. Each split doubles the number of tips." },
     { id: "speed", label: "Growth speed", min: 0.5, max: 8, step: 0.1, value: 2.2, group: "Growth", hint: "How many pixels a branch grows per frame." },
-    { id: "bend", label: "Noise bend", min: 0, max: 3, step: 0.05, value: 0.8, group: "Noise", kind: "grow", hint: "How much Perlin noise bends the branches. 0 gives straight book-style branches." },
-    { id: "noiseScale", label: "Noise zoom", min: 0.0005, max: 0.02, step: 0.0005, value: 0.004, group: "Noise", kind: "grow", hint: "Small numbers give long lazy curves, big ones give wiggles." },
+    // the ids bend and noiseScale are kept from before, so old saved settings still load
+    ...lineParams({ shape: "tendril", amt: 1.2, scale: 0.004, draw: "taper", kind: "grow", ids: { amt: "bend", scale: "noiseScale" } }),
     { id: "stepSize", label: "Footstep tree size", min: 0, max: 1, step: 0.05, value: 0.35, group: "Footsteps", hint: "How big the tree is that a footstep plants, compared to a normal tree. 0 turns it off." },
     { id: "loop", label: "Start over when done", type: "toggle", value: true, group: "Loop", hint: "When everything has finished growing, wait 4 seconds and crossfade into a fresh forest." }
   ],
@@ -95,13 +97,14 @@ LAB.add({
   onStep(x, y) { if (this.P.stepSize > 0 && this.branches.length < 2500) this.plant(x, y, this.P.stepSize); },
 
   frame(ctx, L) {
-    const P = this.P, next = [];
+    const P = this.P, next = [], p = pen(ctx, L, P.draw, P.drawGap);
     for (const b of this.branches) {
-      b.grow(ctx, L, P);
+      b.grow(p, L, P);
       if (!b.done) next.push(b);
       else if (b.depth < P.depth && this.branches.length < 3000) next.push(...b.children(P));   // cap, so 3-way splits can't explode
       else this.bead(ctx, L, b);
     }
+    p.done();
     this.branches = next;
     // when everything is grown, wait a few seconds and start over (installation loop)
     if (!next.length && P.loop) {
