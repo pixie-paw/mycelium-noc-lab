@@ -42,7 +42,7 @@ L.on("tick", () => {
   const now = performance.now(); if (now - lastStatus < 250) return; lastStatus = now;
   setStatus({
     fps: L.paused ? "Paused" : L.fps + " fps",
-    stats: L.cur.stats ? L.cur.stats() : "",
+    stats: [L.cur.stats && L.cur.stats(), ...L.layers.map(ly => ly.stats && ly.stats())].filter(Boolean).join(" · "),
     mouse: L.mouse.inside ? "x " + (L.mouse.x / L.ppm).toFixed(2) + " m   y " + (L.mouse.y / L.ppm).toFixed(2) + " m"
       : "Floor " + m2(L.layout.width) + " × " + m2(L.layout.depth) + " m" + (L.layout.visitors ? " · " + L.layout.visitors + " visitors" : "")
   });

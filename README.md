@@ -42,6 +42,8 @@ The first version was one page with sliders, and every time you moved a slider t
 
 **Footsteps and visitors.** If you move your mouse through the interaction zone you leave footsteps, one every 70 cm, and every experiment reacts to them in its own way. A footstep plants a small tree, sends out new steering tips, scares the flock, pushes the springy branches away or sends a burst of particles. You can also add simulated visitors that walk across the floor, slow down and sometimes stop at a keystone, so you can see what happens with a few people in the room without having to move the mouse yourself.
 
+**Footstep roots.** This is how the interaction zone works in the real installation, so it runs on top of every experiment. Every footstep sends out 4 roots, one toward each keystone. We didn't want them to shoot at the stones like arrows, so each root starts off in its own direction and only slowly bends toward its stone, the way a root bends toward water (it's the seek force from chapter 5, but weak at first and stronger the further the root grew). Every root gets its own length, so most of them stop halfway and now and then one makes it all the way. On the way they fork off little side twigs, and when a root bumps into a root of an earlier footstep it fuses with it, like real hyphae do, so a walk turns into one network. Where a root or twig stops, a small flower opens: petals, mushroom gills or a ring of spores. There's also one under the foot itself, with a soft pool of light and a ripple. After that everything fades away slowly. You find all the settings in the Design tab under "Footstep roots", and you can switch off the experiment's own reaction to a step if you only want to see the roots. By default the roots copy the line shape and line drawing of the experiment you're in, so they fit in with the rest of the picture.
+
 **Floor view and screen wall.** Besides the floor there's a second space with a row of 3 or 4 screens next to each other. The Screens view takes the main canvas, crops it to the shape of that wall and splits it over the screens. You set the number of screens, their size and the gap between them, and you choose if the gaps hide part of the picture (like looking through window frames) or if the picture is cut into equal parts.
 
 **Floating panels.** The panels float on top of the canvas like in Figma, and you can drag them wherever you want. The floor is always fitted in the space the panels leave free, so the visuals never end up under a panel. You can zoom (pinch, or ⌘ and scroll) and pan (scroll, or hold Space and drag). There's a light and a dark interface, and Tab hides all the panels for presenting.
@@ -112,6 +114,8 @@ The link between the two halves is small. The engine fires events (`L.on("param"
 | `src/main.js` | The starting point. It loads the engine, the filters, the experiments and the interface in the right order. |
 | `src/styles.css` | How the tool looks (light and dark). |
 | `src/core.js` | Shared tools (`Vec`, Perlin `noise()`, `buildTree()`) and the engine: the floor in metres, the zones and keystones, footsteps and visitors, the camera, the glow, the frame loop, the crossfade and the screen wall. |
+| `src/lines.js` | The line shapes (how a line bends while it grows) and the line drawing styles (plain, taper, beads, double wall, septa, hairline) that every experiment can use. |
+| `src/footroots.js` | The footstep roots: the roots that grow from every step toward the keystones, the side twigs, the fusing, the blooms and the foot glow. It draws into its own layer, which the engine puts on top of every experiment. |
 | `src/filters.js` | The classic filters. Each one is a small object with its settings and an `apply()` function. |
 | `src/filters-more.js` | The filters from other media (film, print, video, music, science, textile, stage). |
 | `src/exp-a-tree.js` to `src/exp-e-flow.js` | One file per experiment. Each one starts with a comment that explains the idea from the book. |
@@ -145,5 +149,7 @@ Each branch becomes a pull request that explains why we made the change and what
 ## Credits
 
 - Daniel Shiffman, *The Nature of Code* (2024 edition), [natureofcode.com](https://natureofcode.com), with its examples at [github.com/nature-of-code/noc-book-2](https://github.com/nature-of-code/noc-book-2).
+- The pygame versions of the book's examples by Hohnik, [github.com/Hohnik/noc-examples-pygame](https://github.com/Hohnik/noc-examples-pygame), which we used to check how the steering and particle examples work.
+- Jason Webb's list of growth algorithms, [github.com/jasonwebb/morphogenesis-resources](https://github.com/jasonwebb/morphogenesis-resources), for the fungal growth ideas (fusing, blooms, and the slime mould and space colonization experiments we're planning).
 - The steering and flocking behaviours come from Craig Reynolds' work on autonomous characters, which chapter 5 explains.
 - We used Claude (Anthropic) as a coding partner while building this.
