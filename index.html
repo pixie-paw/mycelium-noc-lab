@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoC Lab · Nature of Code experiments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- The canvas fills the whole window, like Figma's canvas. The floor (or the screen wall)
+     is drawn as an artboard in the space that the floating panels leave free. -->
+<canvas id="view"></canvas>
+
+<!-- Left panel: the experiments (like Figma's layers) and what the book says -->
+<section class="panel" id="pLeft" data-name="left">
+  <header class="panel-h" data-tip="Drag to move this panel. Double-click to put it back.">
+    <span class="logo" aria-hidden="true"></span>
+    <div class="panel-title"><b>NoC Lab</b><span>Nature of Code experiments</span></div>
+    <button class="ico" id="btnCollapseL" data-tip="Fold this panel away"></button>
+  </header>
+  <div class="panel-b">
+    <div class="sec-title">Experiments</div>
+    <ol id="expList" class="layers"></ol>
+    <div class="sec-title">From the book</div>
+    <div id="book" class="book"></div>
+  </div>
+  <footer class="panel-f" id="status">
+    <span id="stFps" data-tip="Frames per second. The installation needs 30 in TouchDesigner, the browser runs at 60."></span>
+    <span id="stStats" data-tip="What the current experiment is simulating right now."></span>
+    <span id="stMouse" data-tip="Where your cursor is on the floor, in metres from the top left corner."></span>
+  </footer>
+</section>
+
+<!-- Right panel: tabs, like Figma's Design / Prototype panel -->
+<section class="panel" id="pRight" data-name="right">
+  <header class="panel-h tabs" data-tip="Drag to move this panel. Double-click to put it back.">
+    <button data-tab="props" class="on" data-tip="Design: the settings of this experiment and the shared look.">Design</button>
+    <button data-tab="layout" data-tip="Layout: the real size of the installation, the zones, the 4 keystones, visitors and the screen wall. While this tab is open you can drag zones and keystones on the floor.">Layout</button>
+    <button data-tab="filters" data-tip="Filters: effects stacked on top of the picture, like adjustment layers in Photoshop.">Filters <i id="filterCount"></i></button>
+    <button data-tab="history" data-tip="History: every change with a preview picture, so you can go back and export your design iterations.">History</button>
+    <button data-tab="presets" data-tip="Presets: save settings under a name, or export everything as one JSON file.">Presets</button>
+    <button class="ico" id="btnCollapseR" data-tip="Fold this panel away"></button>
+  </header>
+  <div class="panel-b">
+    <div class="tabpane on" id="tab-props"></div>
+    <div class="tabpane" id="tab-layout"></div>
+    <div class="tabpane" id="tab-filters"></div>
+    <div class="tabpane" id="tab-history"></div>
+    <div class="tabpane" id="tab-presets"></div>
+  </div>
+</section>
+
+<!-- Bottom toolbar, like Figma's tool bar. You can drag it by the grip. -->
+<div class="panel toolbar" id="toolbar" data-name="toolbar">
+  <span class="grip" data-tip="Drag to move the toolbar. Double-click to put it back."></span>
+  <button class="ico" id="btnPlay" data-tip="Pause or play" data-key="Space"></button>
+  <button class="ico" id="btnStep" data-tip="One frame forward (while paused)" data-key="→"></button>
+  <button class="ico" id="btnRestart" data-tip="Start this experiment again, with a crossfade" data-key="R"></button>
+  <button class="ico" id="btnSkip" data-tip="Skip 5 seconds ahead" data-key="J"></button>
+  <span class="sep"></span>
+  <button class="ico" id="btnUndo" data-tip="Undo" data-key="⌘Z"></button>
+  <button class="ico" id="btnRedo" data-tip="Redo" data-key="⇧⌘Z"></button>
+  <span class="sep"></span>
+  <div class="seg" id="viewSeg">
+    <button data-view="floor" class="on" data-tip="Floor: the installation seen from above, in its real size" data-key="S">Floor</button>
+    <button data-view="screens" data-tip="Screen wall: the main canvas split over the row of screens" data-key="S">Screens</button>
+  </div>
+  <span class="sep"></span>
+  <button class="ico" id="btnZoomOut" data-tip="Zoom out" data-key="−"></button>
+  <button class="zoom" id="btnZoom" data-tip="Zoom to fit. You can also pinch, or hold ⌘ and scroll. Scroll or hold Space and drag to pan." data-key="⇧1">Fit</button>
+  <button class="ico" id="btnZoomIn" data-tip="Zoom in" data-key="+"></button>
+  <span class="sep"></span>
+  <button class="ico" id="btnShot" data-tip="Save what you see as a PNG (without the layout lines)" data-key="P"></button>
+  <button class="ico" id="btnPresent" data-tip="Presentation mode: hide all panels" data-key="Tab"></button>
+  <button class="ico" id="btnFull" data-tip="Full screen" data-key="F"></button>
+  <button class="ico" id="btnTheme" data-tip="Switch between light and dark interface"></button>
+</div>
+
+<div id="toast" class="toast gone"></div>
+<div id="tip" class="tip"></div>
+
+<script src="core.js"></script>
+<script src="filters.js"></script>
+<script src="filters-more.js"></script>
+<script src="exp-a-tree.js"></script>
+<script src="exp-b-steering.js"></script>
+<script src="exp-c-flocking.js"></script>
+<script src="exp-d-verlet.js"></script>
+<script src="exp-e-flow.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
