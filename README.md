@@ -79,6 +79,14 @@ The tool opens in your browser and reloads every time you save a file. `npm run 
 
 We use [Vite](https://vite.dev) for this. It's the dev server and the bundler, and it's what lets every file `import` what it needs instead of everything living in one global scope. A GitHub Action (`.github/workflows/deploy.yml`) builds the tool and puts it on GitHub Pages.
 
+### Why the panels are built with Solid
+
+The tool has two very different halves. The engine draws thousands of lines 60 times a second, so it stays plain JavaScript on a canvas, where nothing gets in its way. The panels around it are the opposite: lots of small pieces (a setting, a filter card, a history row, a zone) that show up many times and need to stay in sync with each other. That's exactly what a component framework is for, so we rebuilt the panels in [Solid](https://www.solidjs.com).
+
+We picked Solid over React because of how it updates. React re-runs a whole component when something changes and then compares the result. Solid runs a component once and only updates the exact bit of the page that depends on a value (a "signal"). When you scrub a slider, the floor redraws every frame, so we didn't want the interface to add any extra work on top of that. The JSX looks almost the same as in React, so it's easy to read if you know React.
+
+The link between the two halves is small. The engine fires events (`L.on("param")`, `L.on("exp")`...), and `src/ui/state.js` turns them into signals. A component that reads a signal updates by itself.
+
 ### Shortcuts
 
 | Key | What it does |
@@ -100,14 +108,21 @@ We use [Vite](https://vite.dev) for this. It's the dev server and the bundler, a
 
 | File | What it does |
 |---|---|
-| `index.html` | The layout of the tool: the canvas, the panels and the toolbar. |
-| `src/main.js` | The starting point. It loads the engine, the filters, the experiments and the panels in the right order. |
+| `index.html` | The page: the canvas, and an empty `#app` where the panels go. |
+| `src/main.js` | The starting point. It loads the engine, the filters, the experiments and the interface in the right order. |
 | `src/styles.css` | How the tool looks (light and dark). |
 | `src/core.js` | Shared tools (`Vec`, Perlin `noise()`, `buildTree()`) and the engine: the floor in metres, the zones and keystones, footsteps and visitors, the camera, the glow, the frame loop, the crossfade and the screen wall. |
 | `src/filters.js` | The classic filters. Each one is a small object with its settings and an `apply()` function. |
 | `src/filters-more.js` | The filters from other media (film, print, video, music, science, textile, stage). |
-| `src/ui.js` | The panels: controls, tooltips, the Layout tab and editing on the floor, history with previews, filters, presets, saving and the shortcuts. |
 | `src/exp-a-tree.js` to `src/exp-e-flow.js` | One file per experiment. Each one starts with a comment that explains the idea from the book. |
+| `src/ui/App.jsx` | The interface (Solid). It connects the engine's events to the signals and puts the panels on the page. |
+| `src/ui/LeftPanel.jsx`, `RightPanel.jsx`, `Toolbar.jsx` | The two floating panels and the toolbar. |
+| `src/ui/tabs/` | One component per tab: Design, Layout, Filters, History and Presets. |
+| `src/ui/controls.jsx` | The building blocks: `<Control>` (one setting you can scrub, type or reset), `<Section>`, `<Btn>` and `<Mini>`. |
+| `src/ui/state.js` | The signals: which experiment and tab are open, the theme, the selection, and the "ticks" that tell components a setting changed. |
+| `src/ui/history.js`, `persist.js` | Undo and redo with preview pictures (stored in IndexedDB), and saving, presets and the JSON export. |
+| `src/ui/layout.js`, `canvas.js` | Changing zones and keystones, and everything on the canvas: the layout drawn on top, dragging things on the floor, zoom and pan. |
+| `src/ui/panels.js`, `actions.js`, `keys.js`, `tooltip.jsx`, `helpers.js` | Dragging and folding panels, the toolbar actions, the shortcuts, the tooltips, and small helpers (icons, number formats, the toast). |
 | `vite.config.js`, `package.json` | The Vite setup. The `base` path is the name of the repo, so the links work on GitHub Pages. |
 | `.github/workflows/deploy.yml` | Builds the tool and publishes it on GitHub Pages after every merge into `main`. |
 

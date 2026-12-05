@@ -1,5 +1,6 @@
 // main.js: the starting point Vite loads. The order matters: first the engine, then
-// the filters and the experiments plug themselves into it, and the panels come last.
+// the filters and the experiments plug themselves into it, and the interface comes last.
+// The interface (src/ui/) is built with Solid components, the engine stays plain JavaScript.
 import "./styles.css";
 import "./core.js";
 import "./filters.js";
@@ -9,4 +10,4 @@ import "./exp-b-steering.js";
 import "./exp-c-flocking.js";
 import "./exp-d-verlet.js";
 import "./exp-e-flow.js";
-import "./ui.js";
+import "./ui/App.jsx";
