@@ -10,7 +10,7 @@
 // A slow Perlin noise flow field (chapter 5, "Flow Fields") makes the cords sweep.
 // The keystones pull the flock a little, so cords tend to wrap around them, and every
 // footstep scares the tips away like a fish school. Hold the mouse down to pull the flock toward you.
-"use strict";
+import { LAB, Vec, noise, rand } from "./core.js";
 
 class Boid {
   constructor(x, y, a) {

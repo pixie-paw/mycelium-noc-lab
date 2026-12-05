@@ -10,7 +10,7 @@
 //   - every point is also pulled softly back to where it grew (its "home").
 // The roots are pinned (most of them to a keystone). Noise wind sways everything,
 // and footsteps and the mouse push it away, so the branches bend around the visitors.
-"use strict";
+import { LAB, buildTree, noise } from "./core.js";
 
 class Pt {
   constructor(v, pinned) {

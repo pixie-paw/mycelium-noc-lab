@@ -7,7 +7,7 @@
 // out with a small flash. It looks like nutrients or signals moving through the mycelium.
 // The roots sit on the keystones, so the stones feed the network. A footstep sends a burst
 // of particles from the branch closest to the foot. Click near a branch to do the same.
-"use strict";
+import { LAB, Vec, buildTree, rand } from "./core.js";
 
 class Spark {
   constructor(branch, i, speed) {

@@ -9,7 +9,6 @@
 //
 // The panels and buttons around the stage live in ui.js, the filters in filters.js.
 // Every experiment file calls LAB.add({...}) to plug itself in.
-"use strict";
 
 // ---------- 1. Vec: a 2D vector ----------
 // The book uses vectors for everything: position, velocity, acceleration, forces.
@@ -521,3 +520,5 @@ const LAB = (() => {
 
   return L;
 })();
+
+export { LAB, Vec, noise, rand, randSign, angleDiff, buildTree };

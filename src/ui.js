@@ -9,7 +9,7 @@
 //   History    every change with a preview picture, undo / redo, stars and an iteration sheet
 //   Filters    a stack of effects you can add, hide, reorder and remove
 //   Presets    save settings under a name, export / import everything as JSON
-"use strict";
+import { LAB } from "./core.js";
 
 (() => {
   const L = LAB;

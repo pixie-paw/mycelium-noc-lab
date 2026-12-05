@@ -5,7 +5,7 @@
 // each Branch grows a little every frame, and when it is fully grown it makes its
 // children. We add one thing: Perlin noise bends every branch while it grows,
 // so instead of straight sticks you get the soft curves of our whiplash threads.
-"use strict";
+import { LAB, Vec, noise, rand } from "./core.js";
 
 class Branch {
   constructor(pos, heading, length, width, depth) {

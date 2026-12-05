@@ -9,7 +9,7 @@
 // the picture to a small grid (one pixel per cell) and then read that, which is very cheap.
 //
 // To add a filter: LAB.FILTERS.myFilter = { name, about, params: [...], apply(src, dst, P, F) }.
-"use strict";
+import { LAB } from "./core.js";
 
 (() => {
   const L = LAB;
