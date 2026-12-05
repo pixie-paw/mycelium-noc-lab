@@ -10,7 +10,7 @@
 // The stones are the 4 keystones from the Layout tab. Footsteps in the interaction zone send
 // out new tips, so visitors literally start the threads that grow toward the stones.
 // Click to add an extra stone (up to 3) to test other spots. Tips that reach a stone stop there.
-"use strict";
+import { LAB, Vec, rand, randSign } from "./core.js";
 
 class Tip {
   constructor(pos, vel, gen) {

@@ -1,0 +1,15 @@
+{
+  "name": "noc-experiment-tool",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A Figma-like studio to test Nature of Code techniques on the generative branches of our bachelor project.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}

@@ -2,6 +2,8 @@
 
 A small studio app where we try out techniques from **The Nature of Code** (Daniel Shiffman, [natureofcode.com](https://natureofcode.com)) on the generative branches of our bachelor project.
 
+**Try it online:** [pixie-paw.github.io/noc-experiment-tool](https://pixie-paw.github.io/noc-experiment-tool/)
+
 ![NoC Lab](docs/screenshot.png)
 
 ## Who we are and what we're making
@@ -64,8 +66,18 @@ The first version was one page with sliders, and every time you moved a slider t
 
 ## Run it
 
-You don't need to install anything. Download the folder and double-click `index.html`.
-If you're changing the code and want the page to reload every time you save, run `npx vite --open` in the folder instead.
+The easiest way is the online version: [pixie-paw.github.io/noc-experiment-tool](https://pixie-paw.github.io/noc-experiment-tool/). It updates by itself every time something is merged into `main`.
+
+To run it on your own laptop you need [Node.js](https://nodejs.org) (version 20 or newer). Then, in the folder:
+
+```bash
+npm install
+npm run dev
+```
+
+The tool opens in your browser and reloads every time you save a file. `npm run build` makes the finished version in `dist/`, which is exactly what goes online. Double-clicking `index.html` doesn't work anymore, because the code is split into modules now and browsers only load those from a server.
+
+We use [Vite](https://vite.dev) for this. It's the dev server and the bundler, and it's what lets every file `import` what it needs instead of everything living in one global scope. A GitHub Action (`.github/workflows/deploy.yml`) builds the tool and puts it on GitHub Pages.
 
 ### Shortcuts
 
@@ -89,14 +101,17 @@ If you're changing the code and want the page to reload every time you save, run
 | File | What it does |
 |---|---|
 | `index.html` | The layout of the tool: the canvas, the panels and the toolbar. |
-| `styles.css` | How the tool looks (light and dark). |
-| `core.js` | Shared tools (`Vec`, Perlin `noise()`, `buildTree()`) and the engine: the floor in metres, the zones and keystones, footsteps and visitors, the camera, the glow, the frame loop, the crossfade and the screen wall. |
-| `filters.js` | The classic filters. Each one is a small object with its settings and an `apply()` function. |
-| `filters-more.js` | The filters from other media (film, print, video, music, science, textile, stage). |
-| `ui.js` | The panels: controls, tooltips, the Layout tab and editing on the floor, history with previews, filters, presets, saving and the shortcuts. |
-| `exp-a-tree.js` to `exp-e-flow.js` | One file per experiment. Each one starts with a comment that explains the idea from the book. |
+| `src/main.js` | The starting point. It loads the engine, the filters, the experiments and the panels in the right order. |
+| `src/styles.css` | How the tool looks (light and dark). |
+| `src/core.js` | Shared tools (`Vec`, Perlin `noise()`, `buildTree()`) and the engine: the floor in metres, the zones and keystones, footsteps and visitors, the camera, the glow, the frame loop, the crossfade and the screen wall. |
+| `src/filters.js` | The classic filters. Each one is a small object with its settings and an `apply()` function. |
+| `src/filters-more.js` | The filters from other media (film, print, video, music, science, textile, stage). |
+| `src/ui.js` | The panels: controls, tooltips, the Layout tab and editing on the floor, history with previews, filters, presets, saving and the shortcuts. |
+| `src/exp-a-tree.js` to `src/exp-e-flow.js` | One file per experiment. Each one starts with a comment that explains the idea from the book. |
+| `vite.config.js`, `package.json` | The Vite setup. The `base` path is the name of the repo, so the links work on GitHub Pages. |
+| `.github/workflows/deploy.yml` | Builds the tool and publishes it on GitHub Pages after every merge into `main`. |
 
-If you want to add an experiment, copy one of the `exp-*.js` files, change it, and add a `<script>` line for it in `index.html`. Each setting needs an `id`, `label`, `min`, `max`, `step` and `value`, plus a `hint` for the hover text. You can also give it a `group` (the section it shows up in) and a `kind` (`"grow"` or `"rebuild"`, or leave it out if it should change right away). An experiment can use `LAB.stonesPx()` for the keystones, `LAB.randomIn("canvas")` for a random spot in a zone, and an `onStep(x, y)` function to react to footsteps.
+If you want to add an experiment, copy one of the `src/exp-*.js` files, change it, and add an `import` line for it in `src/main.js` (the order of those lines is the order of the experiments). Each setting needs an `id`, `label`, `min`, `max`, `step` and `value`, plus a `hint` for the hover text. You can also give it a `group` (the section it shows up in) and a `kind` (`"grow"` or `"rebuild"`, or leave it out if it should change right away). An experiment can use `LAB.stonesPx()` for the keystones, `LAB.randomIn("canvas")` for a random spot in a zone, and an `onStep(x, y)` function to react to footsteps.
 
 ## How we work on it
 

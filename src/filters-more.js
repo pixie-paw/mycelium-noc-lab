@@ -4,7 +4,7 @@
 // film, print, video, music, science imaging, textiles and stage lighting.
 // They plug into the same stack, so you can mix them with the others.
 // Same recipe as filters.js: apply(src, dst, P, F, instance) paints src's new look into dst.
-"use strict";
+import { LAB, noise, rand } from "./core.js";
 
 (() => {
   const L = LAB;
