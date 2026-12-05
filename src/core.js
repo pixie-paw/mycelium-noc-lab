@@ -7,7 +7,8 @@
 //   4. LAB        the engine: the floor in metres, canvases, the glow look, the camera
 //                 (zoom and pan), footsteps and visitors, the screen wall, the frame loop
 //
-// The panels and buttons around the stage live in ui.js, the filters in filters.js.
+// The panels and buttons around the stage live in src/ui/, the filters in filters.js,
+// the footstep roots (a layer on top of every experiment) in footroots.js.
 // Every experiment file calls LAB.add({...}) to plug itself in.
 
 // ---------- 1. Vec: a 2D vector ----------
@@ -168,7 +169,8 @@ const LAB = (() => {
     cam: { zoom: 1, panX: 0, panY: 0, scale: 1, ox: 0, oy: 0 },
     free: { x: 0, y: 0, w: 100, h: 100 },   // the part of the window not covered by panels
     editLayout: false,            // true while the Layout tab is open: dragging edits zones and stones
-    footsteps: [], visitors: []
+    footsteps: [], visitors: [],
+    layers: []                    // extra drawing layers that run in every experiment (footroots.js)
   };
 
   // ----- the installation: size, zones, keystones, visitors, screen wall (all in metres) -----
@@ -218,10 +220,15 @@ const LAB = (() => {
     return st;
   };
 
-  // ----- tiny event system, so ui.js can listen to the engine -----
+  // ----- tiny event system, so the interface can listen to the engine -----
   const handlers = {};
   L.on = (ev, fn) => (handlers[ev] = handlers[ev] || []).push(fn);
   L.emit = (ev, data) => (handlers[ev] || []).forEach(fn => fn(data));
+
+  // a layer: { canvas, sim(), live(ctx)?, reset()? }. sim draws into its canvas every frame,
+  // live draws things that aren't kept (like the foot glow) straight into the frame.
+  L.addLayer = ly => { L.layers.push(ly); if (L.W) sizeLayer(ly); };
+  const sizeLayer = ly => { ly.canvas.width = Math.round(L.W * L.q); ly.canvas.height = Math.round(L.H * L.q); };
 
   // an experiment is an object with: id, name, chapter, about, params, setup(), frame(ctx)
   // and optional: click(x, y), onStep(x, y), overlay(ctx), persist, fade(), stats(), onParam(id)
@@ -237,9 +244,10 @@ const LAB = (() => {
     L.dpr = Math.min(2, window.devicePixelRatio || 1);
     L.q = Math.min(L.dpr, Math.sqrt(4.5e6 / (L.W * L.H)));               // retina sharp, but never huge
     for (const c of [ink, ghost, mix, out]) { c.width = Math.round(L.W * L.q); c.height = Math.round(L.H * L.q); }
+    for (const ly of L.layers) sizeLayer(ly);
     glow.width = Math.max(1, Math.round(L.W / 2)); glow.height = Math.max(1, Math.round(L.H / 2));   // half size: cheaper, and it gets blurred anyway
   }
-  L.resizeWorld = () => { sizeWorld(); fitCamera(); L.footsteps = []; L.visitors = []; L.rebuild(false); L.emit("world"); };
+  L.resizeWorld = () => { sizeWorld(); fitCamera(); L.footsteps = []; L.visitors = []; for (const ly of L.layers) if (ly.reset) ly.reset(); L.rebuild(false); L.emit("world"); };
 
   // ----- camera: fit the artboard in the free space, then apply your zoom and pan -----
   function sizeView() {
@@ -304,7 +312,7 @@ const LAB = (() => {
     const s = { x, y, h: heading, t: L.time };
     L.footsteps.push(s);
     if (L.footsteps.length > 400) L.footsteps.shift();
-    if (L.cur.onStep) L.cur.onStep(x, y, L);
+    if (L.cur.onStep && !(L.roots && L.roots.own === false)) L.cur.onStep(x, y, L);   // footroots.js can switch this off
     L.emit("step", s);
   };
   // a walker leaves a step every "stride" metres, a bit to the left, then a bit to the right
@@ -375,6 +383,7 @@ const LAB = (() => {
       }
     }
     e.frame(ictx, L);
+    for (const ly of L.layers) ly.sim(L);
     if (L.ghostA > 0) L.ghostA = Math.max(0, L.ghostA - 1 / 90);
     L.mouse.px = L.mouse.x; L.mouse.py = L.mouse.y;
   }
@@ -389,10 +398,15 @@ const LAB = (() => {
   function compose() {
     let src = ink;
     const clip = L.layout.clip && L.layout.zones.length;
-    if (L.ghostA > 0 || clip) {
+    if (L.ghostA > 0 || clip || L.layers.length) {
       mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalAlpha = 1; mctx.globalCompositeOperation = "source-over";
       mctx.clearRect(0, 0, mix.width, mix.height); mctx.drawImage(ink, 0, 0);
       if (L.ghostA > 0) { mctx.globalAlpha = L.ghostA; mctx.drawImage(ghost, 0, 0); mctx.globalAlpha = 1; }
+      // the shared layers (footstep roots) sit on top of the experiment, before the glow and the clipping
+      for (const ly of L.layers) {
+        mctx.drawImage(ly.canvas, 0, 0);
+        if (ly.live) { mctx.setTransform(L.q, 0, 0, L.q, 0, 0); ly.live(mctx); mctx.setTransform(1, 0, 0, 1, 0, 0); }
+      }
       if (clip) {     // keep only what is inside a zone
         mctx.setTransform(L.q, 0, 0, L.q, 0, 0); mctx.globalCompositeOperation = "destination-in";
         zonePath(mctx); mctx.fillStyle = "#fff"; mctx.fill();
@@ -456,7 +470,7 @@ const LAB = (() => {
       if (L.cur.overlay) L.cur.overlay(vctx, L);
     }
     vctx.imageSmoothingEnabled = true;
-    L.emit("overlay", vctx);          // ui.js draws the layout, grid, footsteps and handles on top
+    L.emit("overlay", vctx);          // the interface draws the layout, grid, footsteps and handles on top
   }
   L.render = () => render();
 
@@ -495,7 +509,7 @@ const LAB = (() => {
   }, "image/png");
   L.snapshot = () => L.download(L.outputCanvas(), "noc-lab-" + L.cur.id + "-" + (L.view === "screens" ? "screens-" : "") + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".png");
 
-  // ----- start: called by ui.js once the panels are built -----
+  // ----- start: called by the interface (App.jsx) at startup -----
   L.start = canvas => {
     view = canvas; vctx = view.getContext("2d");
     L.viewEl = view;
