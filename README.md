@@ -18,7 +18,7 @@ We already had a branch pattern we liked, which we call the "whiplash" look. It 
 - Can they **sway** and react physically when someone moves past?
 - Can we show something **flowing** through them, like nutrients or signals?
 
-The plan is to pick the two or three that work best, combine them with the whiplash look, and then rebuild the result in TouchDesigner, because that's what will run in the real installation (it has to hold 30 fps there). This lab is the step before that, so nothing in here is final yet.
+The plan is to pick the two or three that work best, combine them with the whiplash look, and then rebuild the result in TouchDesigner, because that's what will run in the real installation (it has to hold 60 fps there). This lab is the step before that, so nothing in here is final yet.
 
 ## How we use The Nature of Code
 
