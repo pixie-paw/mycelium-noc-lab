@@ -84,6 +84,7 @@ const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));   // s
 // Returns a list of branches. Each branch: { pts: [Vec...], depth, width, parent, kids: [] }.
 // Experiments d (springy) and e (flowing particles) start from this.
 // opts.starts: where the roots go, as {x, y, h} with h the direction (optional).
+// opts.shape: (heading, depth) => a shaper from lines.js, so the branches can take other shapes than noise.
 // Without it, roots spread evenly. LAB.treeStarts() makes starts at the keystones.
 function buildTree(opts) {
   const o = Object.assign({
@@ -97,9 +98,10 @@ function buildTree(opts) {
     if (parent) parent.kids.push(b);
     let pos = start.copy(), h = heading;
     const n = Math.max(2, Math.round(length / o.step));
+    const sh = o.shape ? o.shape(h, depth) : null;      // a line shape from lines.js, if the experiment gives one
     for (let i = 0; i < n; i++) {
-      // Perlin noise decides how much the branch bends at this spot
-      h += (noise(pos.x * o.noiseScale, pos.y * o.noiseScale, o.seed) - 0.5) * o.bend;
+      // the shape decides how much the branch turns here. Without one, Perlin noise does (the whiplash look).
+      h += sh ? sh.turn(pos, h, o.step) : (noise(pos.x * o.noiseScale, pos.y * o.noiseScale, o.seed) - 0.5) * o.bend;
       pos = pos.copy().add(Vec.fromAngle(h, o.step));
       b.pts.push(pos);
     }

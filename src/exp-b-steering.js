@@ -10,7 +10,10 @@
 // The stones are the 4 keystones from the Layout tab. Footsteps in the interaction zone send
 // out new tips, so visitors literally start the threads that grow toward the stones.
 // Click to add an extra stone (up to 3) to test other spots. Tips that reach a stone stop there.
+// On top of the forces, a line shape (lines.js) can turn the tip a bit every frame, so the
+// path gets kinks, waves or spirals while the forces keep steering it to the stone.
 import { LAB, Vec, rand, randSign } from "./core.js";
+import { shaper, pen, lineParams } from "./lines.js";
 
 class Tip {
   constructor(pos, vel, gen) {
@@ -21,6 +24,7 @@ class Tip {
     this.gen = gen;                    // 0 = started from the edge, 1 = split from that, ...
     this.wanderTheta = rand(Math.PI * 2);
     this.age = 0;
+    this.dist = 0;                     // how far it has travelled, for beads and septa
     this.dead = false;
   }
 
@@ -89,6 +93,7 @@ LAB.add({
     { id: "sepDist", label: "Separation distance", min: 4, max: 80, step: 1, value: 22, group: "Forces", hint: "Tips closer than this (in pixels, 200 px = 1 m) push each other away." },
     { id: "maxSpeed", label: "Max speed", min: 0.5, max: 6, step: 0.1, value: 1.8, group: "Motion", hint: "Pixels per frame. Higher speeds give longer, straighter strokes." },
     { id: "maxForce", label: "Max steering force", min: 0.01, max: 0.4, step: 0.005, value: 0.045, group: "Motion", hint: "Low = wide lazy turns, high = sharp turns." },
+    ...lineParams({ shape: "kinks", amt: 0.9, scale: 0.006, draw: "septa", gap: 12 }),
     { id: "fade", label: "Trail fade", min: 0, max: 0.05, step: 0.001, value: 0.008, group: "Trails", hint: "0 keeps everything, higher wipes old branches faster." }
   ],
 
@@ -140,18 +145,23 @@ LAB.add({
     this.spawnAcc += P.spawn / 60;
     while (this.spawnAcc >= 1 && this.tips.length < 400) { this.spawnFromEdge(L); this.spawnAcc--; }
 
-    const born = [];
+    const born = [], p = pen(ctx, L, P.draw, P.drawGap), stones = L.stonesPx();
     for (const t of this.tips) {
       const [stone, d] = this.closestStone(t.pos);
       t.applyForce(t.seek(stone.pos, P).mult(P.seekW));
       t.applyForce(t.wander(P).mult(P.wanderW));
       t.applyForce(t.separate(this.tips, P).mult(P.sepW));
       t.update(P);
+      // the line shape turns the tip a little on top of the forces
+      // (a new shaper when you change a shape setting, so the sliders work live)
+      const key = P.shape + P.shapeAmt + "/" + P.shapeScale;
+      if (t.shapeKey !== key) { t.shape = shaper(P.shape, { h: t.vel.heading(), amt: P.shapeAmt, scale: P.shapeScale, z: 3.7, stones }); t.shapeKey = key; }
+      const step = t.vel.mag();
+      t.vel.rotate(t.shape.turn(t.pos, t.vel.heading(), step));
 
-      // draw the newest bit of the branch
-      ctx.strokeStyle = L.white(0.85 - Math.min(0.5, t.gen * 0.12));
-      ctx.lineWidth = Math.max(0.4, 1.8 - t.gen * 0.4) * L.look.weight;
-      ctx.beginPath(); ctx.moveTo(t.prev.x, t.prev.y); ctx.lineTo(t.pos.x, t.pos.y); ctx.stroke();
+      // draw the newest bit of the branch (it gets thinner as the tip gets older, for the taper)
+      p.seg(t.prev.x, t.prev.y, t.pos.x, t.pos.y, { w: Math.max(0.4, 1.8 - t.gen * 0.4) * L.look.weight, a: 0.85 - Math.min(0.5, t.gen * 0.12), d0: t.dist, d1: t.dist + step, f: 1 - t.age / 600 });
+      t.dist += step;
 
       // reached the rim of the stone: stop and leave a bead
       if (d < 4 + rand(10)) {
@@ -164,6 +174,7 @@ LAB.add({
       if (!t.dead && t.gen < 3 && t.age > 20 && Math.random() < P.split)
         born.push(new Tip(t.pos, t.vel.copy().rotate(randSign() * rand(0.4, 0.9)), t.gen + 1));
     }
+    p.done();
     this.tips = this.tips.filter(t => !t.dead).concat(born);
   },
 
