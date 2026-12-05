@@ -3,7 +3,7 @@
 // The interface (src/ui/) is built with Solid components, the engine stays plain JavaScript.
 import "./styles.css";
 import "./core.js";
-import "./footroots.js";
+import "./footsteps.js";
 import "./filters.js";
 import "./filters-more.js";
 import "./exp-a-tree.js";

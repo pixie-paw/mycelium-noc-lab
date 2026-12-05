@@ -8,7 +8,7 @@
 //                 (zoom and pan), footsteps and visitors, the screen wall, the frame loop
 //
 // The panels and buttons around the stage live in src/ui/, the filters in filters.js,
-// the footstep roots (a layer on top of every experiment) in footroots.js.
+// the footstep trails (a layer on top of every experiment) in footsteps.js.
 // Every experiment file calls LAB.add({...}) to plug itself in.
 
 // ---------- 1. Vec: a 2D vector ----------
@@ -170,7 +170,7 @@ const LAB = (() => {
     free: { x: 0, y: 0, w: 100, h: 100 },   // the part of the window not covered by panels
     editLayout: false,            // true while the Layout tab is open: dragging edits zones and stones
     footsteps: [], visitors: [],
-    layers: []                    // extra drawing layers that run in every experiment (footroots.js)
+    layers: []                    // extra drawing layers that run in every experiment (footsteps.js)
   };
 
   // ----- the installation: size, zones, keystones, visitors, screen wall (all in metres) -----
@@ -225,10 +225,10 @@ const LAB = (() => {
   L.on = (ev, fn) => (handlers[ev] = handlers[ev] || []).push(fn);
   L.emit = (ev, data) => (handlers[ev] || []).forEach(fn => fn(data));
 
-  // a layer: { canvas, sim(), live(ctx)?, reset()? }. sim draws into its canvas every frame,
+  // a layer: { canvas, sim(), live(ctx)?, reset()?, resize()? }. sim draws into its canvas every frame,
   // live draws things that aren't kept (like the foot glow) straight into the frame.
   L.addLayer = ly => { L.layers.push(ly); if (L.W) sizeLayer(ly); };
-  const sizeLayer = ly => { ly.canvas.width = Math.round(L.W * L.q); ly.canvas.height = Math.round(L.H * L.q); };
+  const sizeLayer = ly => { ly.canvas.width = Math.round(L.W * L.q); ly.canvas.height = Math.round(L.H * L.q); if (ly.resize) ly.resize(); };
 
   // an experiment is an object with: id, name, chapter, about, params, setup(), frame(ctx)
   // and optional: click(x, y), onStep(x, y), overlay(ctx), persist, fade(), stats(), onParam(id)
@@ -312,7 +312,7 @@ const LAB = (() => {
     const s = { x, y, h: heading, t: L.time };
     L.footsteps.push(s);
     if (L.footsteps.length > 400) L.footsteps.shift();
-    if (L.cur.onStep && !(L.roots && L.roots.own === false)) L.cur.onStep(x, y, L);   // footroots.js can switch this off
+    if (L.cur.onStep && !(L.trails && L.trails.own === false)) L.cur.onStep(x, y, L);   // footsteps.js can switch this off
     L.emit("step", s);
   };
   // a walker leaves a step every "stride" metres, a bit to the left, then a bit to the right
@@ -402,7 +402,7 @@ const LAB = (() => {
       mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalAlpha = 1; mctx.globalCompositeOperation = "source-over";
       mctx.clearRect(0, 0, mix.width, mix.height); mctx.drawImage(ink, 0, 0);
       if (L.ghostA > 0) { mctx.globalAlpha = L.ghostA; mctx.drawImage(ghost, 0, 0); mctx.globalAlpha = 1; }
-      // the shared layers (footstep roots) sit on top of the experiment, before the glow and the clipping
+      // the shared layers (footstep trails) sit on top of the experiment, before the glow and the clipping
       for (const ly of L.layers) {
         mctx.drawImage(ly.canvas, 0, 0);
         if (ly.live) { mctx.setTransform(L.q, 0, 0, L.q, 0, 0); ly.live(mctx); mctx.setTransform(1, 0, 0, 1, 0, 0); }

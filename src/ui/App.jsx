@@ -88,4 +88,4 @@ if (q.has("tab")) openTab(q.get("tab"));
 if (q.has("view")) switchView(q.get("view"));
 if (q.has("visitors")) { L.layout.visitors = +q.get("visitors"); touchValues(); }
 if (q.has("skip")) setTimeout(() => L.skip(+q.get("skip")), 400);   // after the first layout has settled
-window.NOC_UI = { record, H, iters, fullState, applyState, switchView, openTab, exportSheet, toggleStar };   // handy in the console
+window.NOC_UI = { LAB: L, record, H, iters, fullState, applyState, switchView, openTab, exportSheet, toggleStar };   // handy in the console
