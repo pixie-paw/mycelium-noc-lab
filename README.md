@@ -98,6 +98,20 @@ If you're changing the code and want the page to reload every time you save, run
 
 If you want to add an experiment, copy one of the `exp-*.js` files, change it, and add a `<script>` line for it in `index.html`. Each setting needs an `id`, `label`, `min`, `max`, `step` and `value`, plus a `hint` for the hover text. You can also give it a `group` (the section it shows up in) and a `kind` (`"grow"` or `"rebuild"`, or leave it out if it should change right away). An experiment can use `LAB.stonesPx()` for the keystones, `LAB.randomIn("canvas")` for a random spot in a zone, and an `onStep(x, y)` function to react to footsteps.
 
+## How we work on it
+
+Every important change gets its own branch off `main`, with a prefix that says what kind of change it is:
+
+| Prefix | For |
+|---|---|
+| `feature/` | something new, like an experiment or a tool |
+| `fix/` | a bug |
+| `design/` | changes to how it looks |
+| `docs/` | the README and other text |
+| `chore/` | cleanup that doesn't change what the tool does |
+
+Each branch becomes a pull request that explains why we made the change and what changed, and it's merged into `main` once it works. We keep the branches after merging, so the list of branches shows step by step how the tool was built.
+
 ## Credits
 
 - Daniel Shiffman, *The Nature of Code* (2024 edition), [natureofcode.com](https://natureofcode.com), with its examples at [github.com/nature-of-code/noc-book-2](https://github.com/nature-of-code/noc-book-2).
